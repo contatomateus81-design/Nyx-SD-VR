@@ -36,13 +36,17 @@ android {
 }
 
 dependencies {
-    implementation(libs.arcore)
+    implementation(libs.activity)
+    implementation(libs.camera.core)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
     testImplementation(libs.junit)
 }
 
 tasks.register("verifyProjectConfiguration") {
     group = "verification"
-    description = "Checks the Android application identity and AR manifest configuration."
+    description = "Checks the Android application identity and camera permission configuration."
 
     doLast {
         check(android.defaultConfig.applicationId == "com.nyx.spatial") {
@@ -54,19 +58,16 @@ tasks.register("verifyProjectConfiguration") {
             .asFile
             .readText()
 
-        val cameraPermission = Regex(
-            """<uses-permission[^>]+android:name=["']android\.permission\.CAMERA["']"""
-        )
-        check(cameraPermission.containsMatchIn(manifestText)) {
-            "The AR experience must declare camera permission for its user-initiated flow."
-        }
-
         check(
             Regex(
-                """<meta-data[^>]+android:name=["']com\.google\.ar\.core["'][^>]+android:value=["']optional["']"""
+                """<uses-permission[^>]+android:name=["']android.permission.CAMERA["']"""
             ).containsMatchIn(manifestText)
         ) {
-            "ARCore must remain optional so unsupported devices can open the compatibility screen."
+            "The camera permission must be declared for the user-initiated capture flow."
+        }
+
+        check(!manifestText.contains("com.google.ar.core")) {
+            "The application must not depend on ARCore."
         }
     }
 }
