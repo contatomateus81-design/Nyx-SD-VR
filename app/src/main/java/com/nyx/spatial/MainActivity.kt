@@ -112,6 +112,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (::screen.isInitialized) screen.destroyWindows()
         if (::captureController.isInitialized) captureController.close()
         if (::inertialSensors.isInitialized) inertialSensors.close()
         super.onDestroy()
