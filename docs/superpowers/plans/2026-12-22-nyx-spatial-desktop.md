@@ -97,21 +97,21 @@ The repository currently contains only a minimal README. The Android application
 - `ArSessionController.start(): ArSessionState`, `pause()`, `resume()`, `close()`.
 - Produces: compatibility gate and lifecycle-safe ARCore session owner.
 
-- [ ] **Step 1: Write availability mapping tests**
+- [x] **Step 1: Write availability mapping tests**
   Test mapping of supported, unsupported, unknown-checking, install-required and update-required ARCore results to explicit user-facing states.
-- [ ] **Step 2: Run tests**
+- [x] **Step 2: Run tests**
   Run: `./gradlew testDebugUnitTest --tests '*ArAvailabilityMapperTest'`
   Expected: FAIL until mapper exists.
-- [ ] **Step 3: Implement availability checker and mapper**
+- [x] **Step 3: Implement availability checker and mapper**
   Use official ARCore availability/install APIs. Do not infer compatibility from model name or Android version.
-- [ ] **Step 4: Write session state tests**
+- [x] **Step 4: Write session state tests**
   Assert that pause/resume preserves the logical session lifecycle, close is terminal, and tracking-limited state is not reported as fully ready.
-- [ ] **Step 5: Implement session controller and permission flow**
+- [x] **Step 5: Implement session controller and permission flow**
   Request camera permission only when the user starts AR. Add required manifest declarations and handle denial without crashing or repeatedly prompting.
-- [ ] **Step 6: Run tests and build**
+- [x] **Step 6: Run tests and build**
   Run: `./gradlew testDebugUnitTest assembleDebug`
   Expected: PASS.
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
   `git add app && git commit -m "feat: add ARCore compatibility and session lifecycle"`
 
 ## Task 3: Validate camera-frame handoff and 3D rendering path
