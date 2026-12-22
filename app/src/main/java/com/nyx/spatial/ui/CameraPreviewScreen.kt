@@ -105,7 +105,7 @@ class CameraPreviewScreen(
         val offset = (number - 1) % 4
         val params = LayoutParams(dp(340), dp(440), Gravity.TOP or Gravity.START).apply {
             leftMargin = dp(12 + offset * 18)
-            topMargin = dp(112 + offset * 24)
+            topMargin = dp(148 + offset * 24)
         }
         windowsLayer.addView(browserWindow, params)
         browserWindow.bringToFront()
