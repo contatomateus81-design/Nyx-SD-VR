@@ -148,36 +148,6 @@ The repository currently contains only a minimal README. The Android application
 - [ ] **Step 8: Commit directly to main**
   `git add app docs/technical/adr/0001-visual-inertial-slam-engine.md && git commit -m "spike: validate visual-inertial SLAM and map relocalization"`
 
-## Task 3: Validate camera-frame handoff and 3D rendering path
-
-**Files:**
-- Create: `app/src/main/java/com/nyx/spatial/ar/ArFrameSource.kt`
-- Create: `app/src/main/java/com/nyx/spatial/perception/HandFrameInput.kt`
-- Create: `app/src/main/java/com/nyx/spatial/spatial/SpatialRenderer.kt`
-- Create: `app/src/androidTest/java/com/nyx/spatial/ar/ArFrameHandoffTest.kt`
-- Create: `docs/technical/adr/0001-spatial-rendering-and-camera-frames.md`
-
-**Interfaces:**
-- `ArFrameSource`: emits timestamped ARCore frames and camera image metadata through a bounded, latest-frame pipeline.
-- `HandFrameInput`: timestamp, image buffer/reference, image dimensions and rotation metadata.
-- `SpatialRenderer`: `onSurfaceCreated()`, `onFrame(frame)`, `render(scene)`, `onSurfaceDestroyed()`.
-- Produces: validated rendering and frame-delivery decisions used by later tasks.
-
-- [ ] **Step 1: Create a technical spike branch**
-  Keep this spike isolated from product behavior; its result is a documented technology decision, not a polished feature.
-- [ ] **Step 2: Verify ARCore frame acquisition**
-  On an physical Android device with CameraX and required inertial sensors, acquire camera frames with timestamps, rotation and dimensions. Verify correct resource release and no second camera owner.
-- [ ] **Step 3: Verify renderer integration**
-  Render the AR camera background and one spatially anchored test primitive. Test Filament first; if its integration does not meet lifecycle/composition requirements, evaluate the Android-supported OpenGL ES path and record the decision.
-- [ ] **Step 4: Verify hand-frame handoff**
-  Deliver camera frames to a test consumer using a bounded latest-frame policy. Verify image orientation and that stale frames are dropped instead of building an unbounded queue.
-- [ ] **Step 5: Record the decision**
-  Document selected renderer, camera image access path, frame ownership, cleanup rules and known limitations in `0001-spatial-rendering-and-camera-frames.md`.
-- [ ] **Step 6: Verify on device**
-  Expected: camera background and anchored primitive render; app can pause/resume and release resources without a stuck camera.
-- [ ] **Step 7: Commit**
-  `git add app docs/technical/adr/0001-spatial-rendering-and-camera-frames.md && git commit -m "spike: validate AR rendering and camera frame pipeline"`
-
 ## Task 4: Persistent room maps and spatial coordinate model
 
 **Files:**
@@ -209,8 +179,6 @@ The repository currently contains only a minimal README. The Android application
   Expected: PASS.
 - [ ] **Step 6: Commit directly to main**
   `git add app && git commit -m "feat: persist room maps and spatial window placements"`
-
-## Task 5:
 
 ## Task 5: Hand tracking and gesture state machine
 
@@ -268,7 +236,7 @@ The repository currently contains only a minimal README. The Android application
 - [ ] **Step 2: Test layout transitions**
   Assert FREE ↔ ARRANGED changes poses only and preserves window ids, URLs, focus and content state.
 - [ ] **Step 3: Implement pure Kotlin models and managers**
-  Keep the model free of Activity, View and ARCore object references.
+  Keep the model free of Activity, View and SLAM engine native-handle references.
 - [ ] **Step 4: Run tests**
   Run: `./gradlew testDebugUnitTest`
   Expected: PASS.
@@ -372,12 +340,12 @@ The repository currently contains only a minimal README. The Android application
 
 **Interfaces:**
 - UI observes `ArSessionState`, `WindowManager`, `LayoutManager` and `DiagnosticsSnapshot`.
-- Produces: onboarding, AR session controls, window toolbar, compatibility diagnostics and touch alternatives.
+- Produces: onboarding, camera/tracking session controls, window toolbar, compatibility diagnostics and touch alternatives.
 
 - [ ] **Step 1: Define UI states**
   Include first launch, permission rationale, unsupported device, install/update required, ready, tracking limited, tracking lost and recoverable error.
 - [ ] **Step 2: Implement home and AR session screens**
-  Add clear start/end AR session controls and layout selection.
+  Add clear start/end camera and spatial-tracking controls and layout selection.
 - [ ] **Step 3: Implement touch fallback**
   Provide on-screen controls for create, focus, move, resize, minimize, restore and close so essential actions do not depend exclusively on hand tracking.
 - [ ] **Step 4: Add accessibility labels and focus order**
