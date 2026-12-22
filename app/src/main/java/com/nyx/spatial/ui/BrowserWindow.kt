@@ -18,7 +18,6 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.view.setPadding
 
 /**
  * A movable, independent in-app browser surface hosted above the camera preview.
@@ -127,6 +126,10 @@ class BrowserWindow(
             }
         }
         addView(webView, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        webView.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) bringToFront()
+            false
+        }
         webView.loadUrl("https://www.google.com")
     }
 
@@ -171,8 +174,11 @@ class BrowserWindow(
                 val params = layoutParams as? ViewGroup.MarginLayoutParams ?: return false
                 val dx = (event.rawX - lastRawX).toInt()
                 val dy = (event.rawY - lastRawY).toInt()
-                params.leftMargin = (params.leftMargin + dx).coerceAtLeast(0)
-                params.topMargin = (params.topMargin + dy).coerceAtLeast(0)
+                val parent = this.parent as? ViewGroup
+                val maxLeft = ((parent?.width ?: 0) - width).coerceAtLeast(0)
+                val maxTop = ((parent?.height ?: 0) - height).coerceAtLeast(0)
+                params.leftMargin = (params.leftMargin + dx).coerceIn(0, maxLeft)
+                params.topMargin = (params.topMargin + dy).coerceIn(0, maxTop)
                 layoutParams = params
                 lastRawX = event.rawX
                 lastRawY = event.rawY
