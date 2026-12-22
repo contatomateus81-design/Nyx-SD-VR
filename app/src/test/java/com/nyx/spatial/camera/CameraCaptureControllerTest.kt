@@ -90,7 +90,11 @@ class CameraCaptureControllerTest {
             permissionRequests += 1
         }
 
-        override fun startCapture(onStarted: () -> Unit, onError: (String) -> Unit) {
+        override fun startCapture(
+            onFrame: (CameraFrame) -> Unit,
+            onStarted: () -> Unit,
+            onError: (String) -> Unit
+        ) {
             startCalls += 1
             started = onStarted
         }
