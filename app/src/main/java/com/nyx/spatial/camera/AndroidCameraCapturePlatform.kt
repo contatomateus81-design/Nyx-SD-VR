@@ -22,6 +22,7 @@ class AndroidCameraCapturePlatform(
     private var cameraProvider: ProcessCameraProvider? = null
     private var analysisExecutor: ExecutorService? = null
     private var closed = false
+    private var generation = 0L
 
     override fun hasBackCamera(): Boolean =
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
@@ -38,9 +39,10 @@ class AndroidCameraCapturePlatform(
         onError: (String) -> Unit
     ) {
         closed = false
+        val request = ++generation
         val providerFuture = ProcessCameraProvider.getInstance(context)
         providerFuture.addListener({
-            if (closed) return@addListener
+            if (closed || request != generation) return@addListener
             try {
                 val provider = providerFuture.get()
                 cameraProvider = provider
@@ -67,18 +69,23 @@ class AndroidCameraCapturePlatform(
                     preview,
                     analysis
                 )
-                onStarted()
+                if (request == generation && !closed) onStarted()
+                else provider.unbindAll()
             } catch (_: Exception) {
-                onError("Não foi possível abrir a câmera traseira neste aparelho.")
+                if (request == generation && !closed) {
+                    onError("Não foi possível abrir a câmera traseira neste aparelho.")
+                }
             }
         }, ContextCompat.getMainExecutor(context))
     }
 
     override fun pauseCapture() {
+        generation += 1
         cameraProvider?.unbindAll()
     }
 
     override fun closeCapture() {
+        generation += 1
         closed = true
         cameraProvider?.unbindAll()
         cameraProvider = null
