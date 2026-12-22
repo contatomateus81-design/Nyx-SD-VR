@@ -73,7 +73,7 @@ class BrowserWindow(
         }
         addressField.apply {
             hint = "https://…"
-            singleLine = true
+            setSingleLine(true)
             textSize = 13f
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
