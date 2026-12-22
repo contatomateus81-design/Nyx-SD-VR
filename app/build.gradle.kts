@@ -54,6 +54,8 @@ tasks.register("verifyProjectConfiguration") {
     }
 }
 
-tasks.named("testDebugUnitTest") {
-    dependsOn("verifyProjectConfiguration")
+tasks.configureEach {
+    if (name == "preBuild") {
+        dependsOn("verifyProjectConfiguration")
+    }
 }
