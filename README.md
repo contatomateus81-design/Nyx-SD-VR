@@ -2,7 +2,7 @@
 
 Aplicativo Android nativo em Kotlin para criar uma área de trabalho em realidade aumentada (AR), com janelas Web independentes posicionadas no ambiente.
 
-> **Estado atual:** fundação Android e CI. A sessão AR, o rastreamento, os gestos e as janelas espaciais serão implementados nas próximas etapas.
+> **Estado atual:** fundação Android, verificação de compatibilidade ARCore e ciclo de vida inicial da sessão. Renderização espacial, rastreamento visual, gestos e janelas serão implementados nas próximas etapas.
 
 ## Escopo da primeira versão
 
@@ -12,7 +12,7 @@ Aplicativo Android nativo em Kotlin para criar uma área de trabalho em realidad
 - Gestos locais para mover, selecionar e criar janelas.
 - Processamento de câmera e mãos no dispositivo.
 
-A experiência espacial completa exige um dispositivo compatível com ARCore. A compatibilidade será verificada pelo próprio aplicativo em tempo de execução; não é inferida apenas pelo modelo do telefone.
+A experiência espacial completa exige um dispositivo compatível com ARCore. A compatibilidade é verificada pelo próprio aplicativo em tempo de execução; não é inferida apenas pelo modelo do telefone. O ARCore é declarado como opcional para que aparelhos incompatíveis ainda possam abrir a tela de diagnóstico.
 
 ## Stack inicial fixada
 
@@ -24,6 +24,7 @@ A experiência espacial completa exige um dispositivo compatível com ARCore. A 
 | JDK | 17 |
 | Android compile/target SDK | 36 |
 | Android min SDK | 26 |
+| ARCore SDK | 1.58.0 |
 | ABI inicial | arm64-v8a |
 
 ## Build e testes
@@ -39,7 +40,7 @@ O workflow `.github/workflows/android-ci.yml` executa testes e build em pushes p
 
 ## Permissões
 
-A fundação inicial não solicita permissão de câmera. Ela será declarada e solicitada somente quando a etapa de inicialização AR estiver implementada.
+A permissão de câmera é declarada no manifesto, mas só é solicitada quando o usuário toca em **Iniciar AR**. O aplicativo não inicia a câmera durante a abertura normal.
 
 ## Segurança e privacidade
 
