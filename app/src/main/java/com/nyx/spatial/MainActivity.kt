@@ -1,69 +1,85 @@
 package com.nyx.spatial
 
-import android.app.Activity
+import android.Manifest
 import android.os.Bundle
-import com.nyx.spatial.ar.AndroidArSessionPlatform
-import com.nyx.spatial.ar.ArSessionController
-import com.nyx.spatial.ar.ArSessionState
-import com.nyx.spatial.ar.AndroidArSessionPlatform.Companion.CAMERA_PERMISSION_REQUEST_CODE
-import com.nyx.spatial.ui.CompatibilityScreen
+import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import com.nyx.spatial.camera.AndroidCameraCapturePlatform
+import com.nyx.spatial.camera.CameraCaptureController
+import com.nyx.spatial.camera.CameraCaptureState
+import com.nyx.spatial.camera.CameraFrameConsumer
+import com.nyx.spatial.tracking.AndroidInertialSensorSource
+import com.nyx.spatial.ui.CameraPreviewScreen
 
-class MainActivity : Activity() {
-    private lateinit var sessionController: ArSessionController
-    private lateinit var compatibilityScreen: CompatibilityScreen
-    private var arFlowRequested = false
+class MainActivity : ComponentActivity() {
+    private lateinit var screen: CameraPreviewScreen
+    private lateinit var captureController: CameraCaptureController
+    private lateinit var inertialSensors: AndroidInertialSensorSource
+    private var captureRequested = false
+
+    private val cameraPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            screen.render(
+                captureController.onCameraPermissionResult(granted),
+                inertialSensors.capabilities
+            )
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        sessionController = ArSessionController(AndroidArSessionPlatform(this))
-        compatibilityScreen = CompatibilityScreen(this) {
-            arFlowRequested = true
-            compatibilityScreen.render(sessionController.start())
+        inertialSensors = AndroidInertialSensorSource(this) {
+            // Timestamped IMU samples are ready for the SLAM adapter in the next task.
         }
-        setContentView(compatibilityScreen)
+
+        screen = CameraPreviewScreen(this) {
+            captureRequested = true
+            screen.render(captureController.start(), inertialSensors.capabilities)
+        }
+
+        val platform = AndroidCameraCapturePlatform(
+            context = this,
+            lifecycleOwner = this,
+            previewView = screen.previewView,
+            requestPermission = {
+                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+            }
+        )
+
+        captureController = CameraCaptureController(
+            platform = platform,
+            frameConsumer = CameraFrameConsumer { frame ->
+                // The SLAM and hand-tracking consumers will be connected after their frame contract is validated.
+                frame.close()
+            },
+            onStateChanged = { state ->
+                if (::screen.isInitialized && ::inertialSensors.isInitialized) {
+                    if (state == CameraCaptureState.Ready) inertialSensors.start()
+                    else inertialSensors.stop()
+                    screen.render(state, inertialSensors.capabilities)
+                }
+            }
+        )
+
+        setContentView(screen)
     }
 
     override fun onResume() {
         super.onResume()
-        if (!arFlowRequested) return
-
-        val nextState = when (sessionController.state) {
-            ArSessionState.Paused -> sessionController.resume()
-            ArSessionState.NeedsInstallOrUpdate,
-            ArSessionState.Checking -> sessionController.start()
-            else -> sessionController.state
+        if (captureRequested && captureController.state == CameraCaptureState.Paused) {
+            captureController.resume()
         }
-        compatibilityScreen.render(nextState)
     }
 
     override fun onPause() {
-        if (::sessionController.isInitialized) {
-            compatibilityScreen.render(sessionController.pause())
-        }
+        if (::captureController.isInitialized) captureController.pause()
+        if (::inertialSensors.isInitialized) inertialSensors.stop()
         super.onPause()
     }
 
-    @Deprecated("Use the Activity Result API when the onboarding flow is expanded.")
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode != CAMERA_PERMISSION_REQUEST_CODE) return
-
-        val granted = grantResults.isNotEmpty() &&
-            grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
-        compatibilityScreen.render(
-            sessionController.onCameraPermissionResult(granted)
-        )
-    }
-
     override fun onDestroy() {
-        if (::sessionController.isInitialized) {
-            sessionController.close()
-        }
+        if (::captureController.isInitialized) captureController.close()
+        if (::inertialSensors.isInitialized) inertialSensors.close()
         super.onDestroy()
     }
 }
