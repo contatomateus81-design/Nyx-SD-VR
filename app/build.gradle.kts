@@ -36,25 +36,37 @@ android {
 }
 
 dependencies {
+    implementation(libs.arcore)
     testImplementation(libs.junit)
 }
 
 tasks.register("verifyProjectConfiguration") {
     group = "verification"
-    description = "Checks the initial Android application identity and permission baseline."
+    description = "Checks the Android application identity and AR manifest configuration."
 
     doLast {
         check(android.defaultConfig.applicationId == "com.nyx.spatial") {
             "The application id must remain com.nyx.spatial."
         }
 
-        val manifestFile = layout.projectDirectory.file("src/main/AndroidManifest.xml").asFile
-        val manifestText = manifestFile.readText()
+        val manifestText = layout.projectDirectory
+            .file("src/main/AndroidManifest.xml")
+            .asFile
+            .readText()
+
         val cameraPermission = Regex(
             """<uses-permission[^>]+android:name=["']android\.permission\.CAMERA["']"""
         )
-        check(!cameraPermission.containsMatchIn(manifestText)) {
-            "Camera permission must only be added with the AR onboarding implementation."
+        check(cameraPermission.containsMatchIn(manifestText)) {
+            "The AR experience must declare camera permission for its user-initiated flow."
+        }
+
+        check(
+            Regex(
+                """<meta-data[^>]+android:name=["']com\.google\.ar\.core["'][^>]+android:value=["']optional["']"""
+            ).containsMatchIn(manifestText)
+        ) {
+            "ARCore must remain optional so unsupported devices can open the compatibility screen."
         }
     }
 }
