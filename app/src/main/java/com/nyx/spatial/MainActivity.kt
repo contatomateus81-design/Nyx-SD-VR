@@ -1,9 +1,12 @@
 package com.nyx.spatial
 
 import android.Manifest
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.widget.ScrollView
+import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import com.nyx.spatial.camera.AndroidCameraCapturePlatform
@@ -18,54 +21,82 @@ class MainActivity : ComponentActivity() {
     private lateinit var captureController: CameraCaptureController
     private lateinit var inertialSensors: AndroidInertialSensorSource
     private var captureRequested = false
+    private var startupFailed = false
 
     private val cameraPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            screen.render(
-                captureController.onCameraPermissionResult(granted),
-                inertialSensors.capabilities
-            )
+            if (!startupFailed && ::screen.isInitialized && ::captureController.isInitialized &&
+                ::inertialSensors.isInitialized
+            ) {
+                screen.render(
+                    captureController.onCameraPermissionResult(granted),
+                    inertialSensors.capabilities
+                )
+            }
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         hideSystemUi()
 
-        inertialSensors = AndroidInertialSensorSource(this) {
-            // Timestamped IMU samples are ready for the SLAM adapter in the next task.
-        }
-
-        screen = CameraPreviewScreen(this) {
-            captureRequested = true
-            screen.render(captureController.start(), inertialSensors.capabilities)
-        }
-
-        val platform = AndroidCameraCapturePlatform(
-            context = this,
-            lifecycleOwner = this,
-            previewView = screen.previewView,
-            requestPermission = {
-                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        try {
+            inertialSensors = AndroidInertialSensorSource(this) {
+                // Timestamped IMU samples are ready for the SLAM adapter in the next task.
             }
-        )
 
-        captureController = CameraCaptureController(
-            platform = platform,
-            frameConsumer = CameraFrameConsumer { frame ->
-                // The SLAM and hand-tracking consumers will be connected after their frame contract is validated.
-                frame.close()
-            },
-            onStateChanged = { state ->
-                if (::screen.isInitialized && ::inertialSensors.isInitialized) {
-                    if (state == CameraCaptureState.Ready) inertialSensors.start()
-                    else inertialSensors.stop()
-                    screen.render(state, inertialSensors.capabilities)
+            screen = CameraPreviewScreen(this) {
+                captureRequested = true
+                screen.render(captureController.start(), inertialSensors.capabilities)
+            }
+
+            val platform = AndroidCameraCapturePlatform(
+                context = this,
+                lifecycleOwner = this,
+                previewView = screen.previewView,
+                requestPermission = {
+                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
                 }
-            }
-        )
+            )
 
-        setContentView(screen)
-        hideSystemUi()
+            captureController = CameraCaptureController(
+                platform = platform,
+                frameConsumer = CameraFrameConsumer { frame ->
+                    // Tracking consumers will be connected after their frame contract is validated.
+                    frame.close()
+                },
+                onStateChanged = { state ->
+                    if (!startupFailed && ::screen.isInitialized && ::inertialSensors.isInitialized) {
+                        if (state == CameraCaptureState.Ready) inertialSensors.start()
+                        else inertialSensors.stop()
+                        screen.render(state, inertialSensors.capabilities)
+                    }
+                }
+            )
+
+            setContentView(screen)
+            hideSystemUi()
+        } catch (error: Exception) {
+            startupFailed = true
+            showStartupFailure(error)
+        }
+    }
+
+    private fun showStartupFailure(error: Exception) {
+        val details = error.stackTraceToString()
+        val message = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            textSize = 14f
+            setPadding(32, 32, 32, 32)
+            text = "NYX Spatial Desktop não conseguiu iniciar.\n\n" +
+                "${error.javaClass.simpleName}: ${error.message ?: "sem detalhes"}\n\n" +
+                "DETALHES PARA DIAGNÓSTICO\n$details"
+        }
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(Color.rgb(18, 14, 25))
+            isFillViewport = true
+            addView(message)
+        }
+        setContentView(scroll)
     }
 
     private fun hideSystemUi() {
@@ -99,8 +130,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        hideSystemUi()
-        if (captureRequested && captureController.state == CameraCaptureState.Paused) {
+        if (!startupFailed) hideSystemUi()
+        if (!startupFailed && captureRequested &&
+            ::captureController.isInitialized &&
+            captureController.state == CameraCaptureState.Paused
+        ) {
             captureController.resume()
         }
     }
